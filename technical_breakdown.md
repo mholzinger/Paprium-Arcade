@@ -73,6 +73,40 @@ triggered by a real coin signal): it increments the `$FF98D5` counter, caps it a
 and plays the coin-insert sound. So the patch doesn't fake a credit out of thin air —
 it triggers the exact same code path a real coin input would.
 
+## 3. 3-button variant — `paprium_arcade_3button.ips`
+
+The MiSTer Mega Drive Paprium port
+([MisterPezz82/Paprium_MegaDrive_MiSTer](https://github.com/MisterPezz82/Paprium_MegaDrive_MiSTer))
+does **not** implement Paprium's 6-button controller handshake — the V.04 release notes
+state this outright ("Paprium's 6-button handshake doesn't function on this port"). As a
+result the 6-button-only bits (X / Y / Z and **Mode**) are never written into the
+controller struct, so the Mode-button coin trigger in `paprium_arcade.ips` can never fire
+on that core.
+
+This variant keeps change #1 (force Arcade Mode) and the same hook at `0xB2392`, but
+swaps the added routine for one that reads only **3-button** bits — which the game
+populates on every screen. The coin trigger becomes **hold Start + tap C**:
+
+```asm
+0x11C560: unlk    a6                     ; redo what the hook skipped
+0x11C562: move.w  $ff702a.l, d0           ; port 1 "just pressed"
+0x11C568: andi.w  #$20, d0                 ; isolate C (bit 5)
+0x11C56C: beq.b   $11c580                   ; C not tapped -> return
+0x11C56E: move.w  $ff7028.l, d1              ; port 1 "currently held"
+0x11C574: andi.w  #$80, d1                   ; isolate Start (bit 7)
+0x11C578: beq.b   $11c580                     ; Start not held -> return
+0x11C57A: jsr     $b5960.l                     ; else: the game's real credit routine
+0x11C580: rts
+```
+
+`$FF7028` is the port-1 "held" (level) word and `$FF702A` the "just pressed" (edge) word,
+both filled by the controller-read routine (`0xB1FC0`, tail at `0xB2392`). Using **C** as
+the edge and **Start** as the level makes it a deliberate two-button gesture that fires
+once per C tap and won't collide with the core's own 3-button combo workarounds for X/Y/Z
+(Down+B / B+C / A+B — all B-based). It calls the same authentic credit routine `0xB5960`
+as the 6-button patch. On the MiSTer core, set **"6 Buttons Mode" → OFF** and use this
+patch.
+
 ## Why patch the checks instead of forcing the values directly
 
 Patching the *checks* (the `BEQ` instructions) rather than forcing the *values*

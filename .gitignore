@@ -1,0 +1,10 @@
+# Copyrighted Paprium ROM images — bring your own dump (see readme.md).
+# NOTE: readme.md / technical_breakdown.md are real markdown docs, NOT ROMs,
+# so ignore the ROMs by their Paprium* prefix rather than a blanket *.md.
+Paprium*.md
+Paprium.md
+
+# Console save / backup-RAM files
+*.sav
+*.srm
+*.bin
