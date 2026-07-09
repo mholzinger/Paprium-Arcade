@@ -1,6 +1,6 @@
 # Technical breakdown — `paprium_arcade.ips`
 
-The patch makes 3 independent changes, totaling 30 modified bytes in an 8MB ROM.
+The patch makes 2 independent functional changes, totaling 32 modified bytes in an 8MB ROM.
 
 ## 1. Forcing Arcade Mode on (2 bytes changed)
 
